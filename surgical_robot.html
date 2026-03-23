@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediBot-7X Surgical Arm IK Simulation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+:root{--bg:#020c14;--panel:#041828;--border:#0a3d5c;--accent:#00d4ff;--accent2:#00ff9d;--warn:#ff6b35;--danger:#ff2d55;--text:#c8e8f5;--dim:#4a7a94}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 18px;background:linear-gradient(90deg,#020c14,#041828,#020c14);border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-family:'Share Tech Mono',monospace;font-size:.95rem;color:var(--accent);letter-spacing:3px}.logo span{color:var(--accent2)}
+.sbar{display:flex;gap:14px;font-family:'Share Tech Mono',monospace;font-size:.6rem;color:var(--dim)}
+.si{display:flex;align-items:center;gap:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:blink 1.5s infinite}
+.dot.w{background:var(--warn);animation-duration:.7s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.main{display:grid;grid-template-columns:220px 1fr 262px;flex:1;overflow:hidden}
+.panel{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:7px}
+.panel:last-child{border-right:none;border-left:1px solid var(--border)}
+.ptitle{font-family:'Share Tech Mono',monospace;font-size:.57rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:2px}
+.card{background:rgba(0,40,70,.5);border:1px solid var(--border);border-radius:3px;padding:7px}
+.ctitle{font-size:.5rem;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;font-family:'Share Tech Mono',monospace}
+.jrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-family:'Share Tech Mono',monospace;font-size:.61rem}
+.jlbl{color:var(--dim);width:60px}.jval{color:var(--accent);width:58px;text-align:right}
+.jbg{flex:1;height:3px;background:rgba(0,212,255,.1);margin:0 5px;border-radius:2px}
+.jfill{height:100%;background:var(--accent);border-radius:2px;transition:width .2s}
+.vrow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(0,212,255,.06);font-family:'Share Tech Mono',monospace;font-size:.61rem}
+.vlbl{color:var(--dim)}.vval{color:var(--accent2);font-weight:bold}.vval.w{color:var(--warn)}
+.loge{display:flex;gap:5px;font-family:'Share Tech Mono',monospace;font-size:.56rem;padding:3px 0;border-bottom:1px solid rgba(0,212,255,.05);animation:fi .3s}
+@keyframes fi{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+.lt{color:var(--dim);min-width:35px}.ls{color:var(--accent2);min-width:28px}.lm{color:var(--text);line-height:1.35}
+.sitem{display:flex;align-items:flex-start;gap:5px;padding:4px 0;border-bottom:1px solid rgba(0,212,255,.05);font-size:.61rem}
+.snum{font-family:'Share Tech Mono',monospace;color:var(--dim);min-width:17px;font-size:.55rem}
+.sname{flex:1;line-height:1.3}
+.sstat{font-family:'Share Tech Mono',monospace;font-size:.54rem;padding:1px 4px;border-radius:2px;background:rgba(0,212,255,.07);color:var(--dim);white-space:nowrap}
+.sstat.a{background:rgba(0,212,255,.18);color:var(--accent)}.sstat.d{background:rgba(0,255,157,.12);color:var(--accent2)}
+#cc{position:relative;overflow:hidden}
+canvas{display:block}
+.ov{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none}
+.cl{position:absolute;font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(0,212,255,.3);letter-spacing:1px}
+.cl.tl{top:8px;left:8px}.cl.tr{top:8px;right:8px;text-align:right}.cl.bl{bottom:8px;left:8px}.cl.br{bottom:8px;right:8px;text-align:right}
+.ctrls{display:flex;align-items:center;gap:6px;padding:6px 13px;background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.cb{font-family:'Share Tech Mono',monospace;font-size:.58rem;letter-spacing:1px;padding:5px 10px;border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;border-radius:2px;transition:all .2s;text-transform:uppercase}
+.cb:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.05)}
+.cb.on{border-color:var(--accent2);color:var(--accent2);background:rgba(0,255,157,.1)}
+.cb.dan{border-color:var(--danger);color:var(--danger)}
+.sl{font-family:'Share Tech Mono',monospace;font-size:.58rem;color:var(--dim)}
+input[type=range]{-webkit-appearance:none;width:70px;height:3px;background:var(--border);outline:none;border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--accent);cursor:pointer}
+.ph{margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:.58rem;color:var(--accent);letter-spacing:1px}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+#hb{width:100%;height:35px}
+.eec{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}
+.ecb{background:rgba(0,20,40,.8);border:1px solid var(--border);border-radius:2px;padding:4px;text-align:center}
+.eca{font-family:'Share Tech Mono',monospace;font-size:.46rem;color:var(--dim)}
+.ecv{font-family:'Share Tech Mono',monospace;font-size:.66rem;color:var(--accent);margin-top:1px}
+.gr{display:flex;gap:4px;margin-top:3px}
+.g{flex:1;background:rgba(0,20,40,.8);border:1px solid var(--border);border-radius:2px;padding:3px 4px;text-align:center}
+.gl{font-family:'Share Tech Mono',monospace;font-size:.44rem;color:var(--dim)}
+.gv{font-family:'Share Tech Mono',monospace;font-size:.63rem;color:var(--warn);margin-top:1px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">MEDI<span>BOT</span>-7X &nbsp;|&nbsp; CCD-IK SURGICAL SIMULATION v3 — ARM REACHES PATIENT</div>
+<div class="sbar">
+<div class="si"><div class="dot"></div>SYSTEM ONLINE</div>
+<div class="si"><div class="dot"></div>STERILE FIELD</div>
+<div class="si"><div class="dot w"></div>PROCEDURE ACTIVE</div>
+<div class="si" id="clk">--:--:--</div>
+</div>
+</header>
+<div class="main">
+<div class="panel">
+<div class="ptitle">⬡ Joint States (7-DOF)</div>
+<div class="card"><div class="ctitle">CCD-IK Solved Angles</div><div id="jd"></div></div>
+<div class="ptitle">⬡ End-Effector</div>
+<div class="card"><div class="ctitle">World Position (mm)</div><div class="eec" id="ep"></div></div>
+<div class="card"><div class="ctitle">Orientation (°)</div><div class="eec" id="eo"></div></div>
+<div class="card">
+<div class="ctitle">Velocity</div>
+<div class="jrow"><span class="jlbl">Linear</span><span class="jval" id="vl">0 mm/s</span></div>
+<div class="jrow"><span class="jlbl">Angular</span><span class="jval" id="va">0 °/s</span></div>
+</div>
+<div class="ptitle">⬡ Force/Torque</div>
+<div class="card"><div class="ctitle">F/T Sensor (N)</div><div class="gr" id="ft"></div></div>
+<div class="ptitle">⬡ Tool</div>
+<div class="card" id="ts"></div>
+</div>
+<div id="cc">
+<div class="ov">
+<div class="cl tl">MediBot-7X | Laparoscopic Hepatic Resection | CCD-IK v4</div>
+<div class="cl tr" id="fpl">60 FPS</div>
+<div class="cl bl" id="phl">PHASE: INIT</div>
+<div class="cl br">Three.js r128 | Arm physically moves to patient</div>
+</div>
+</div>
+<div class="panel">
+<div class="ptitle">⬡ Patient Vitals</div>
+<div class="card"><div class="ctitle">ECG Monitor</div><canvas id="hb"></canvas><div id="vd"></div></div>
+<div class="ptitle">⬡ Procedure Steps</div>
+<div class="card" style="max-height:265px;overflow-y:auto"><div id="sd"></div></div>
+<div class="ptitle">⬡ Observations Log</div>
+<div class="card" style="max-height:195px;overflow-y:auto"><div id="ld"></div></div>
+</div>
+</div>
+<div class="ctrls">
+<button class="cb on" id="bs" onclick="startSim()">▶ START</button>
+<button class="cb" id="bp" onclick="pauseSim()">⏸ PAUSE</button>
+<button class="cb" onclick="resetSim()">↺ RESET</button>
+<button class="cb" onclick="toggleCam()">📷 CAM</button>
+<span class="sl">SPEED</span>
+<input type="range" min=".05" max="2" step=".05" value="0.25" oninput="setSpeed(this.value)">
+<span id="sv" style="font-family:'Share Tech Mono',monospace;font-size:.58rem;color:var(--accent)">×0.25</span>
+<button class="cb dan" onclick="eStop()">⚠ E-STOP</button>
+<div class="ph" id="mp">AWAITING START</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// MEDIBOT-7X — CCD IK SURGICAL SIM
+// Robot base beside OR table. Each step = world target ON patient.
+// CCD IK drives arm to physically reach each surgical target.
+// ═══════════════════════════════════════════════════════════════════════════
+
+let scene,camera,renderer;
+let running=false,paused=false,speed=0.25,lastT=0,fpsN=0,fpsL=0;
+let step=-1,sTimer=0,sProg=0,totT=0,camMode=0,camAng=0;
+let aTool=0,logs=[],logN=0;
+let vitals={hr:72,spo2:99,bp_s:120,bp_d:80,temp:36.6,etco2:35,rr:14};
+let vn=0,hbPhase=0,hbData=Array(120).fill(0.5);
+let prevEE=new THREE.Vector3(),velL=0,velA=0;
+let ftF={x:0,y:0,z:0};
+let motOff=new THREE.Vector3();
+let trailPts=[],trailLine,glowMesh,lapScr;
+let eeGrp,jawL,jawR,ctip,eeLight;
+let lnkMesh=[],jntMesh=[];
+let pMesh,pData=[];
+
+// ARM: base mounted right beside OR table, at table height
+const BASE=new THREE.Vector3(-0.28,0.72,0.15);
+const NJ=7;
+const LL=[0.28,0.26,0.22,0.16,0.12,0.08,0.05]; // link lengths (reach~1.17m to reach patient at x≈0.5)
+const JA=['y','z','z','y','z','y','z'];          // joint axes
+let ang=Array(NJ).fill(0);
+
+// FK: returns NJ+1 world positions
+function fk(a){
+  const pts=[BASE.clone()];
+  const M=new THREE.Matrix4();
+  let p=BASE.clone();
+  for(let i=0;i<NJ;i++){
+    const R=new THREE.Matrix4();
+    JA[i]==='y'?R.makeRotationY(a[i]):R.makeRotationZ(a[i]);
+    M.multiply(R);
+    const d=new THREE.Vector3(0,LL[i],0).applyMatrix4(M);
+    p=p.clone().add(d); pts.push(p.clone());
+  }
+  return pts;
+}
+
+// CCD IK
+function ik(tgt,iter=22){
+  for(let it=0;it<iter;it++){
+    for(let j=NJ-1;j>=0;j--){
+      const pts=fk(ang);
+      const jp=pts[j],ep=pts[NJ];
+      const te=ep.clone().sub(jp).normalize();
+      const tt=tgt.clone().sub(jp).normalize();
+      const ax=new THREE.Vector3().crossVectors(te,tt);
+      const dA=Math.atan2(ax.length(),te.dot(tt))*0.12;
+      ang[j]+=(JA[j]==='y'?(ax.y>=0?1:-1):(ax.x>=0?1:-1))*dA;
+      ang[j]=Math.max(-Math.PI*.95,Math.min(Math.PI*.95,ang[j]));
+    }
+  }
+}
+
+// Surgical world targets (on patient body) — base at (-0.28, 0.72, 0.15)
+const TGTS=[
+  new THREE.Vector3(-0.28,1.30, 0.15), // 0 INIT park — arm raised straight up
+  new THREE.Vector3( 0.50,0.90, 0.05), // 1 PREP — hover above patient
+  new THREE.Vector3( 0.50,0.74,-0.08), // 2 TROCAR port 1 (umbilical)
+  new THREE.Vector3( 0.50,0.73, 0.10), // 3 SCOPE insertion
+  new THREE.Vector3( 0.50,0.80, 0.10), // 4 INSUFFL check
+  new THREE.Vector3( 0.50,0.73, 0.24), // 5 LOCATE lesion
+  new THREE.Vector3( 1.50,0.98, 0.30), // 6 TOOL SWAP — swing to tray
+  new THREE.Vector3( 0.42,0.73, 0.26), // 7 RETRACT tissue
+  new THREE.Vector3( 0.55,0.73, 0.19), // 8 DISSECT artery
+  new THREE.Vector3( 0.52,0.73, 0.16), // 9 CLIP vessel
+  new THREE.Vector3( 0.50,0.73, 0.15), // 10 CAUTERY coagulation
+  new THREE.Vector3( 0.48,0.73, 0.13), // 11 SCORE margin
+  new THREE.Vector3( 0.46,0.73, 0.11), // 12 TRANSECT
+  new THREE.Vector3( 0.50,0.75, 0.04), // 13 EXTRACT specimen
+  new THREE.Vector3( 0.50,0.73, 0.19), // 14 IRRIGATE
+  new THREE.Vector3( 0.50,0.74, 0.29), // 15 DRAIN
+  new THREE.Vector3( 0.50,0.75,-0.04), // 16 PORT CLOSE
+  new THREE.Vector3( 0.50,0.77, 0.02), // 17 SKIN
+  new THREE.Vector3( 1.50,0.98, 0.30), // 18 COUNT — swing back to tray
+  new THREE.Vector3(-0.28,1.30, 0.15), // 19 DONE park — arm back up
+];
+
+const STEPS=[
+  {n:'System Init & Calibration',d:3,ph:'INIT'},
+  {n:'Patient Positioning & Draping',d:3,ph:'PREP'},
+  {n:'Trocar Port Placement (3 ports)',d:5,ph:'ACCESS'},
+  {n:'Laparoscope Insertion & Survey',d:6,ph:'ACCESS'},
+  {n:'Pneumoperitoneum Verification',d:3,ph:'ACCESS'},
+  {n:'Target Anatomy ID — Liver L2',d:5,ph:'LOCATE'},
+  {n:'Instrument Swap — Grasper',d:3,ph:'SETUP'},
+  {n:'Tissue Retraction & Exposure',d:5,ph:'DISSECT'},
+  {n:'Hepatic Artery Dissection',d:7,ph:'DISSECT'},
+  {n:'Clip Application — Prox. Vessel',d:4,ph:'SECURE'},
+  {n:'Electrocautery Coagulation',d:5,ph:'COAG'},
+  {n:'Tumor Margin Scoring',d:6,ph:'RESECT'},
+  {n:'Parenchymal Transection',d:8,ph:'RESECT'},
+  {n:'Specimen Extraction (Endobag)',d:4,ph:'EXTRACT'},
+  {n:'Hemostasis & Irrigation',d:5,ph:'HEMO'},
+  {n:'Drain Placement',d:3,ph:'CLOSE'},
+  {n:'Port Closure — Fascial Sutures',d:5,ph:'CLOSE'},
+  {n:'Skin Closure & Dressing',d:3,ph:'CLOSE'},
+  {n:'Instrument Count & Sterilisation',d:2,ph:'DONE'},
+  {n:'Procedure Complete — Recovery',d:2,ph:'DONE'},
+];
+const TOOLS=['Trocar','Laparoscope','Grasper','Clip Applicator','Cauterizer','Scalpel','Suture Driver','Irrigator'];
+const OBS=[
+  'Homing all 7 axes. Encoders verified. Safety interlock armed.',
+  'Patient draped. Table 15° Trendelenburg. Arm hovering to position.',
+  'Umbilical Veress needle. CO2 12mmHg. 3 trocar ports secured.',
+  'Laparoscope port #1. Liver L2 visualised. White balance set.',
+  'IAP 14mmHg confirmed. Bowel retracted. Surgical field adequate.',
+  'HCC lesion 2.3cm identified — anterior surface segment L2.',
+  'Arm parking at tray. Maryland grasper loaded. F-max 8N.',
+  'Liver retraction applied. Gallbladder reflected. Pedicle exposed.',
+  'Blunt dissection hepatic artery branch. No aberrant vessels.',
+  'Hem-o-lok ×2 proximal. Clips seated. Vascular control confirmed.',
+  'Cautery 35W coag mode. Haemostasis active. Thermal spread OK.',
+  'Parenchymal scoring 5mm margin. Ultrasonic scalpel engaged.',
+  'Transection complete. Specimen freed. Fibrin sealant applied.',
+  'Specimen in 10mm endobag. Extracted port #2. Frozen section sent.',
+  'Saline irrigation 500ml. No bleeding. Argon beam coag x1.',
+  'JP drain placed segment 4/5. Secured 2-0 nylon.',
+  'Fascial defects closed 0-Vicryl. Ports removed under vision.',
+  'Skin closed 4-0 Monocryl subcuticular. Dermabond applied.',
+  'Count 42/42 confirmed. Specimens labelled and dispatched.',
+  'Anaesthesia reversed. Patient extubated. Transferred to recovery. ✓',
+];
+
+// ── INIT THREE ──────────────────────────────────────────────────────────────
+function init3(){
+  const c=document.getElementById('cc');
+  const W=c.clientWidth,H=c.clientHeight;
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x020c14);
+  scene.fog=new THREE.FogExp2(0x020c14,.022);
+  camera=new THREE.PerspectiveCamera(52,W/H,.01,60);
+  camera.position.set(2.4,2.4,3.4);
+  camera.lookAt(.3,.9,.2);
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(W,H);
+  renderer.shadowMap.enabled=true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  c.appendChild(renderer.domElement);
+  window.addEventListener('resize',()=>{
+    const W2=c.clientWidth,H2=c.clientHeight;
+    camera.aspect=W2/H2;camera.updateProjectionMatrix();renderer.setSize(W2,H2);
+  });
+  buildScene();
+}
+
+function buildScene(){
+  scene.add(new THREE.AmbientLight(0x112233,.9));
+  const sl=new THREE.SpotLight(0xffffff,2.8,16,Math.PI/4.2,.3);
+  sl.position.set(.5,5.5,.2);sl.target.position.set(.5,.7,.15);
+  sl.castShadow=true;sl.shadow.mapSize.set(1024,1024);
+  scene.add(sl);scene.add(sl.target);
+  const pl1=new THREE.PointLight(0x0077ff,.5,12);pl1.position.set(-2,2,2);scene.add(pl1);
+  const pl2=new THREE.PointLight(0x00ffaa,.3,8);pl2.position.set(2,1,-2);scene.add(pl2);
+  buildFloor();buildTable();buildPatient();buildEquip();buildArm();buildTrail();buildParticles();
+}
+
+function buildFloor(){
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(18,18),
+    new THREE.MeshPhysicalMaterial({color:0x0b1c2c,roughness:.9}));
+  f.rotation.x=-Math.PI/2;f.receiveShadow=true;scene.add(f);
+  scene.add(new THREE.GridHelper(18,36,0x0a2030,0x0a2030));
+  const w=new THREE.Mesh(new THREE.BoxGeometry(18,9,18),
+    new THREE.MeshPhysicalMaterial({color:0x0a1828,side:THREE.BackSide}));
+  w.position.y=4.5;scene.add(w);
+  [[-2,0],[2,0],[0,2],[0,-2]].forEach(([x,z])=>{
+    const l=new THREE.Mesh(new THREE.BoxGeometry(1,.04,1),new THREE.MeshBasicMaterial({color:0x88ccff}));
+    l.position.set(x,8.98,z);scene.add(l);
+  });
+}
+
+function buildTable(){
+  const tM=new THREE.MeshPhysicalMaterial({color:0x334455,metalness:.6,roughness:.3});
+  const lM=new THREE.MeshPhysicalMaterial({color:0x667788,metalness:.8,roughness:.2});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.82,.06,2.1),tM);
+  top.position.set(.5,.57,0);top.receiveShadow=true;scene.add(top);
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(.78,.04,2.0),
+    new THREE.MeshPhysicalMaterial({color:0x1a4488,roughness:.8}));
+  pad.position.set(.5,.595,0);scene.add(pad);
+  [[-.08,.9],[-.08,-.9],[1.08,.9],[1.08,-.9]].forEach(([x,z])=>{
+    const l=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,8),lM);
+    l.position.set(x,.28,z);scene.add(l);
+  });
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.06,.07,.55,10),lM);
+  col.position.set(.5,.28,0);scene.add(col);
+}
+
+function buildPatient(){
+  const bM=new THREE.MeshPhysicalMaterial({color:0x1a4488,roughness:.85});
+  const sM=new THREE.MeshPhysicalMaterial({color:0xc49060,roughness:.78});
+  // torso
+  const bd=new THREE.Mesh(new THREE.BoxGeometry(.48,.13,1.38),bM);
+  bd.position.set(.5,.665,0);bd.castShadow=true;scene.add(bd);
+  // legs
+  const lg=new THREE.Mesh(new THREE.BoxGeometry(.46,.10,.8),bM);
+  lg.position.set(.5,.645,.84);scene.add(lg);
+  // arms
+  [-.08,1.08].forEach(x=>{
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1,8),sM);
+    a.rotation.z=Math.PI/2;a.position.set(x,.635,.05);scene.add(a);
+  });
+  // head
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),sM);
+  h.position.set(.5,.752,-.8);scene.add(h);
+  // mask
+  const mk=new THREE.Mesh(new THREE.BoxGeometry(.14,.065,.1),
+    new THREE.MeshPhysicalMaterial({color:0x88aacc,transparent:true,opacity:.7}));
+  mk.position.set(.5,.752,-.7);scene.add(mk);
+  // surgical aperture
+  const ap=new THREE.Mesh(new THREE.PlaneGeometry(.26,.26),
+    new THREE.MeshPhysicalMaterial({color:0x080810,roughness:1,side:THREE.FrontSide}));
+  ap.rotation.x=-Math.PI/2;ap.position.set(.5,.730,.15);scene.add(ap);
+  // site glow
+  const gm=new THREE.MeshBasicMaterial({color:0x00ff88,transparent:true,opacity:.04,side:THREE.FrontSide});
+  glowMesh=new THREE.Mesh(new THREE.PlaneGeometry(.34,.34),gm);
+  glowMesh.rotation.x=-Math.PI/2;glowMesh.position.set(.5,.732,.15);scene.add(glowMesh);
+  // port markers
+  [[.5,.731,-.08],[.42,.731,.14],[.58,.731,.22]].forEach(([x,y,z])=>{
+    const pm=new THREE.Mesh(new THREE.CircleGeometry(.013,8),
+      new THREE.MeshBasicMaterial({color:0xff4444,side:THREE.FrontSide}));
+    pm.rotation.x=-Math.PI/2;pm.position.set(x,y+.002,z);scene.add(pm);
+  });
+}
+
+function buildEquip(){
+  const mM=new THREE.MeshPhysicalMaterial({color:0x556677,metalness:.7,roughness:.3});
+  // pedestal
+  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.20,.26,.7,14),mM);
+  ped.position.set(-0.28,.35,.15);scene.add(ped);
+  const pt=new THREE.Mesh(new THREE.CylinderGeometry(.16,.20,.1,14),
+    new THREE.MeshPhysicalMaterial({color:0x00aaff,metalness:.9,emissive:0x002244,emissiveIntensity:.6}));
+  pt.position.set(-0.28,.705,.15);scene.add(pt);
+  // monitor
+  const mc=new THREE.Mesh(new THREE.BoxGeometry(.44,1.0,.3),mM);
+  mc.position.set(-1.85,.5,.05);scene.add(mc);
+  lapScr=new THREE.Mesh(new THREE.BoxGeometry(.36,.24,.02),
+    new THREE.MeshBasicMaterial({color:0x003366}));
+  lapScr.position.set(-1.85,1.15,-.15);lapScr.rotation.x=.2;scene.add(lapScr);
+  // anaesthesia
+  const am=new THREE.Mesh(new THREE.BoxGeometry(.5,1.4,.5),mM);
+  am.position.set(-1.85,.7,-1.65);scene.add(am);
+  // IV
+  const iv=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.9,6),mM);
+  iv.position.set(1.9,.95,-.9);scene.add(iv);
+  const bg=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),
+    new THREE.MeshPhysicalMaterial({color:0xaaddff,transparent:true,opacity:.55}));
+  bg.position.set(1.9,2.0,-.9);scene.add(bg);
+  // tray
+  const tr=new THREE.Mesh(new THREE.BoxGeometry(.62,.015,.38),mM);
+  tr.position.set(1.5,.97,.32);scene.add(tr);
+  const ts=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.92,6),mM);
+  ts.position.set(1.5,.485,.32);scene.add(ts);
+  [.06,.16,.26].forEach((z,i)=>{
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.2,6),
+      new THREE.MeshPhysicalMaterial({color:[0x88aaff,0xffaa44,0x44ffcc][i],metalness:.9}));
+    t.rotation.z=Math.PI/2;t.position.set(1.5,.984,.22+z);scene.add(t);
+  });
+}
+
+function buildArm(){
+  const rM=new THREE.MeshPhysicalMaterial({color:0x6688bb,metalness:.88,roughness:.15});
+  const jM=new THREE.MeshPhysicalMaterial({color:0x00aaff,metalness:.92,roughness:.06,emissive:0x002244,emissiveIntensity:.45});
+  const aM=new THREE.MeshPhysicalMaterial({color:0xeef5ff,metalness:.96,roughness:.05});
+  const R=[.052,.044,.036,.028,.022,.016,.012];
+  lnkMesh=[];jntMesh=[];
+  for(let i=0;i<NJ;i++){
+    const s=new THREE.Mesh(new THREE.CylinderGeometry(R[i]*.75,R[i],LL[i],10),rM.clone());
+    s.castShadow=true;scene.add(s);lnkMesh.push(s);
+    const j=new THREE.Mesh(new THREE.SphereGeometry(R[i]*1.4,12,8),jM.clone());
+    j.castShadow=true;scene.add(j);jntMesh.push(j);
+    const cb=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,LL[i]*.85,4),
+      new THREE.MeshBasicMaterial({color:0x001a2a}));
+    s.add(cb);cb.position.set(R[i]*1.1,0,0);
+  }
+  eeGrp=new THREE.Group();scene.add(eeGrp);
+  eeGrp.add(new THREE.Mesh(new THREE.CylinderGeometry(.020,.026,.055,10),aM));
+  const sh=new THREE.Mesh(new THREE.CylinderGeometry(.006,.01,.13,8),aM);
+  sh.position.y=.093;eeGrp.add(sh);
+  const jw=new THREE.MeshPhysicalMaterial({color:0xccddff,metalness:.93,roughness:.07});
+  jawL=new THREE.Mesh(new THREE.BoxGeometry(.007,.06,.013),jw);
+  jawL.position.set(-.012,.033,0);eeGrp.add(jawL);
+  jawR=new THREE.Mesh(new THREE.BoxGeometry(.007,.06,.013),jw);
+  jawR.position.set(.012,.033,0);eeGrp.add(jawR);
+  ctip=new THREE.Mesh(new THREE.SphereGeometry(.006,8,5),
+    new THREE.MeshPhysicalMaterial({color:0xff8800,emissive:0xff4400,emissiveIntensity:0}));
+  ctip.position.y=.075;eeGrp.add(ctip);
+  eeLight=new THREE.PointLight(0x00ff88,.5,.7);eeGrp.add(eeLight);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.005,6,4),
+    new THREE.MeshBasicMaterial({color:0x00ff88}));
+  led.position.y=-.032;eeGrp.add(led);
+}
+
+function buildTrail(){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(800*3),3));
+  g.setDrawRange(0,0);
+  trailLine=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x00d4ff,transparent:true,opacity:.28}));
+  scene.add(trailLine);
+}
+
+function buildParticles(){
+  const N=300,g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));
+  pMesh=new THREE.Points(g,new THREE.PointsMaterial({color:0xff8800,size:.012,transparent:true,opacity:0}));
+  scene.add(pMesh);
+  for(let i=0;i<N;i++) pData.push({a:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,l:0});
+}
+
+// ── MAIN LOOP ──────────────────────────────────────────────────────────────
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min((ts-lastT)/1000,.05)*speed;
+  lastT=ts;
+  fpsN++;
+  if(ts-fpsL>600){document.getElementById('fpl').textContent=Math.round(fpsN*1000/(ts-fpsL))+' FPS';fpsN=0;fpsL=ts;}
+  const d=new Date();
+  document.getElementById('clk').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
+  if(running&&!paused){totT+=dt;advance(dt);updVitals(dt);updParticles(dt);}
+  solveArm(dt);
+  updUI();updHB();orbitCam(dt);
+  renderer.render(scene,camera);
+}
+
+// ── PROCEDURE ──────────────────────────────────────────────────────────────
+function advance(dt){
+  if(step<0){step=0;sTimer=0;addLog('S01',OBS[0]);return;}
+  const s=STEPS[step];
+  sTimer+=dt;sProg=Math.min(sTimer/s.d,1);
+  calcMotion();
+  if(sProg>=1){
+    step++;sTimer=0;
+    if(step>=STEPS.length){running=false;step=STEPS.length-1;addLog('SYS','✓ PROCEDURE COMPLETE.');document.getElementById('mp').textContent='✓ COMPLETE';return;}
+    aTool=Math.min(step,TOOLS.length-1);
+    addLog('S'+String(step+1).padStart(2,'0'),OBS[step]);
+  }
+  const cs=STEPS[Math.min(step,STEPS.length-1)];
+  document.getElementById('phl').textContent='PHASE: '+cs.ph;
+  document.getElementById('mp').textContent='STEP '+(step+1)+'/'+STEPS.length+' — '+cs.ph;
+}
+
+function calcMotion(){
+  const t=totT;
+  motOff.set(0,0,0);
+  if(step===10) motOff.set(Math.sin(t*5)*.012,0,Math.cos(t*5)*.012);
+  else if(step===12) motOff.set(0,0,Math.sin(t*2.2)*.035);
+  else if(step===8)  motOff.set(Math.sin(t*3.5)*.009,Math.sin(t*2)*.004,0);
+  else if(step===16) motOff.set(Math.sin(t*6)*.008,Math.abs(Math.sin(t*6))*.008,0);
+  else if(step===11) motOff.set(Math.sin(t*4)*.008,0,Math.cos(t*2.5)*.01);
+}
+
+// ── IK + ARM RENDER ────────────────────────────────────────────────────────
+function solveArm(dt){
+  if(step<0) return;
+  const ti=Math.min(step,TGTS.length-1);
+  const tgt=TGTS[ti].clone().add(motOff);
+  if(running&&!paused) ik(tgt,1);
+  ang.forEach((_,i)=>{ang[i]+=(Math.random()-.5)*.0015;});
+  const pts=fk(ang);
+  for(let i=0;i<NJ;i++) jntMesh[i].position.copy(pts[i]);
+  for(let i=0;i<NJ;i++){
+    const s=pts[i],e=pts[i+1];
+    const mid=s.clone().lerp(e,.5);
+    const dir=e.clone().sub(s);
+    const len=dir.length();
+    lnkMesh[i].position.copy(mid);
+    if(len>.001) lnkMesh[i].quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+    lnkMesh[i].scale.y=len/LL[i];
+  }
+  const eeWP=pts[NJ];
+  eeGrp.position.copy(eeWP);
+  const look=tgt.clone().sub(eeWP);
+  if(look.length()>.005){
+    look.normalize();
+    eeGrp.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),look),Math.min(dt*4,1));
+  }
+  // velocity
+  const dp=eeWP.distanceTo(prevEE);
+  velL=(dp/Math.max(dt,.001))*1000;velA=Math.min(velL*.45,180);
+  prevEE.copy(eeWP);
+  // trail
+  if(running&&!paused){
+    trailPts.push(eeWP.clone());
+    if(trailPts.length>700) trailPts.shift();
+    const b=trailLine.geometry.attributes.position.array;
+    trailPts.forEach((p,i)=>{b[i*3]=p.x;b[i*3+1]=p.y;b[i*3+2]=p.z;});
+    trailLine.geometry.attributes.position.needsUpdate=true;
+    trailLine.geometry.setDrawRange(0,trailPts.length);
+  }
+  // F/T
+  const ct=step>=2&&step<=17;const hv=[7,8,9,10,11,12].includes(step);
+  ftF.x=ct?((Math.random()-.5)*(hv?4.2:1.8)).toFixed(2):0;
+  ftF.y=ct?(Math.abs(Math.random()*(hv?3.2:1.2))).toFixed(2):0;
+  ftF.z=ct?((Math.random()-.5)*(hv?2.4:1.0)).toFixed(2):0;
+  // cautery
+  const ca=step===10||step===11;
+  ctip.material.emissiveIntensity=ca?2.8:0;
+  eeLight.color.set(ca?0xff5500:0x00ff88);eeLight.intensity=ca?2.2:.5;
+  // gripper
+  const go=[6,7,8,13].includes(step),gc=[9,12,16].includes(step);
+  const gv=go?.024:gc?.006:.014;
+  jawL.position.x+=((-gv)-jawL.position.x)*.12;
+  jawR.position.x+=((gv)-jawR.position.x)*.12;
+  // glow
+  const si=step>=7&&step<=14;
+  glowMesh.material.opacity=si?.14+Math.sin(Date.now()*.003)*.05:.02;
+  // screen
+  if(lapScr&&step>=3&&step<=15){const b=.003+Math.sin(Date.now()*.004)*.001;lapScr.material.color.setRGB(0,b*8,b*20);}
+}
+
+// ── PARTICLES ──────────────────────────────────────────────────────────────
+function updParticles(dt){
+  const ca=step===10||step===11;
+  if(ca&&Math.random()<.55){
+    const p=pData.find(p=>!p.a);
+    if(p){const w=eeGrp.position;p.a=true;p.x=w.x;p.y=w.y+.022;p.z=w.z;p.vx=(Math.random()-.5)*.11;p.vy=Math.random()*.2+.05;p.vz=(Math.random()-.5)*.11;p.l=1;}
+  }
+  const b=pMesh.geometry.attributes.position.array;
+  pData.forEach((p,i)=>{
+    if(p.a){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=.3*dt;p.l-=dt*1.9;if(p.l<=0)p.a=false;}
+    b[i*3]=p.a?p.x:0;b[i*3+1]=p.a?p.y:-100;b[i*3+2]=p.a?p.z:0;
+  });
+  pMesh.geometry.attributes.position.needsUpdate=true;
+  pMesh.material.opacity=ca?.88:0;
+}
+
+// ── VITALS ─────────────────────────────────────────────────────────────────
+function updVitals(dt){
+  vn+=dt;
+  vitals.hr=Math.round(72+Math.sin(vn*.7)*5+(Math.random()-.5)*2);
+  vitals.spo2=Math.max(94,Math.round(99-Math.abs(Math.sin(vn*.3))));
+  vitals.etco2=Math.round(35+Math.sin(vn*.5)*2);
+  vitals.rr=Math.round(14+Math.sin(vn*.4));
+  vitals.temp=(36.6+Math.sin(vn*.1)*.15).toFixed(1);
+}
+function updHB(){
+  const cv=document.getElementById('hb');
+  const ctx=cv.getContext('2d');cv.width=cv.offsetWidth;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  hbPhase+=.13;hbData.push(ecg(hbPhase));
+  if(hbData.length>cv.width) hbData.shift();
+  ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.5;ctx.shadowColor='#00ff9d';ctx.shadowBlur=4;
+  ctx.beginPath();
+  hbData.forEach((v,i)=>{const x=i*cv.width/hbData.length,y=cv.height/2-v*(cv.height*.43);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.stroke();
+  ctx.fillStyle='#4a7a94';ctx.font='9px Share Tech Mono';ctx.fillText('♥ '+vitals.hr+' bpm',4,11);
+}
+function ecg(t){const m=t%(Math.PI*2);if(m<.5)return Math.sin(m*6)*.07;if(m<.7)return-Math.sin((m-.5)*16)*1;if(m<.9)return Math.sin((m-.7)*8)*.55;if(m<1.1)return-Math.sin((m-.9)*8)*.13;return Math.sin((m-1.1)*1.4)*.09;}
+
+// ── CAMERA ─────────────────────────────────────────────────────────────────
+function orbitCam(dt){
+  if(!running) return;
+  const sp=[.05,.13,0,.04];camAng+=dt*sp[camMode%4];
+  const cf=[
+    {r:3.2,h:2.2,lx:.3,ly:.9,lz:.15},
+    {r:1.5,h:1.18,lx:.5,ly:.74,lz:.15},
+    {r:0,h:3.9,lx:.5,ly:.72,lz:.15},
+    {r:2.7,h:1.7,lx:.3,ly:.87,lz:.1},
+  ];
+  const c=cf[camMode%4];
+  if(c.r>0) camera.position.set(Math.cos(camAng)*c.r+.4,c.h,Math.sin(camAng)*c.r+.1);
+  else camera.position.set(.5,c.h,.5);
+  camera.lookAt(c.lx,c.ly,c.lz);
+}
+
+// ── UI ─────────────────────────────────────────────────────────────────────
+function updUI(){
+  const jN=['J1 Base','J2 Shld','J3 Elbow','J4 FArm','J5 Wri.P','J6 Wri.Y','J7 Wri.R'];
+  document.getElementById('jd').innerHTML=ang.map((a,i)=>{
+    const deg=(a*57.3).toFixed(1),pct=((a+Math.PI)/(Math.PI*2)*100).toFixed(0);
+    return`<div class="jrow"><span class="jlbl">${jN[i]}</span><div class="jbg"><div class="jfill" style="width:${pct}%"></div></div><span class="jval">${deg}°</span></div>`;
+  }).join('');
+  const ep=eeGrp?eeGrp.position:new THREE.Vector3();
+  document.getElementById('ep').innerHTML=['X','Y','Z'].map((a,i)=>`<div class="ecb"><div class="eca">${a}</div><div class="ecv">${(ep.toArray()[i]*1000).toFixed(1)}</div></div>`).join('');
+  const ox=(ang[4]*57.3+ang[5]*57.3).toFixed(1),oy=(ang[0]*57.3+ang[3]*57.3).toFixed(1),oz=(ang[6]*57.3).toFixed(1);
+  document.getElementById('eo').innerHTML=['Rx','Ry','Rz'].map((a,i)=>`<div class="ecb"><div class="eca">${a}</div><div class="ecv">${[ox,oy,oz][i]}°</div></div>`).join('');
+  document.getElementById('vl').textContent=Math.min(velL,9999).toFixed(1)+' mm/s';
+  document.getElementById('va').textContent=Math.min(velA,360).toFixed(1)+' °/s';
+  document.getElementById('ft').innerHTML=['Fx','Fy','Fz'].map((l,i)=>`<div class="g"><div class="gl">${l}(N)</div><div class="gv">${[ftF.x,ftF.y,ftF.z][i]}</div></div>`).join('');
+  document.getElementById('ts').innerHTML=`<div class="ctitle">Active Instrument</div><div class="jrow"><span class="jlbl" style="color:var(--accent2)">${TOOLS[aTool]}</span><span class="jval" style="color:var(--dim)">ID-${aTool+1}</span></div><div class="jrow"><span class="jlbl">Sterility</span><span class="jval" style="color:var(--accent2)">VALID</span></div>`;
+  document.getElementById('vd').innerHTML=[['HR',vitals.hr+' bpm',vitals.hr>100||vitals.hr<55],['SpO₂',vitals.spo2+'%',vitals.spo2<95],['BP',vitals.bp_s+'/'+vitals.bp_d,false],['EtCO₂',vitals.etco2+' mmHg',false],['Temp',vitals.temp+'°C',false],['RR',vitals.rr+'/min',false]].map(([l,v,w])=>`<div class="vrow"><span class="vlbl">${l}</span><span class="vval ${w?'w':''}">${v}</span></div>`).join('');
+  document.getElementById('sd').innerHTML=STEPS.map((s,i)=>{let st='WAIT',cl='';if(i<step){st='✓';cl='d';}else if(i===step){st=Math.round(sProg*100)+'%';cl='a';}return`<div class="sitem"><span class="snum">${String(i+1).padStart(2,'0')}</span><span class="sname">${s.n}</span><span class="sstat ${cl}">${st}</span></div>`;}).join('');
+  document.getElementById('ld').innerHTML=logs.map(e=>`<div class="loge"><span class="lt">${e.t}</span><span class="ls">${e.s}</span><span class="lm">${e.m}</span></div>`).join('');
+}
+function addLog(s,m){const mm=Math.floor(totT/60),ss=Math.floor(totT%60);logs.unshift({t:String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0'),s,m});if(logs.length>40)logs.pop();}
+
+// ── CONTROLS ───────────────────────────────────────────────────────────────
+function startSim(){if(!running){running=true;paused=false;document.getElementById('bs').classList.add('on');document.getElementById('bp').classList.remove('on');addLog('SYS','Laparoscopic Hepatic Resection started — arm moving to patient.');}else{paused=false;document.getElementById('bp').classList.remove('on');}}
+function pauseSim(){paused=!paused;document.getElementById('bp').classList.toggle('on',paused);addLog('SYS',paused?'PAUSED.':'RESUMED.');}
+function resetSim(){running=false;paused=false;totT=0;step=-1;sTimer=0;sProg=0;aTool=0;ang.fill(0);trailPts=[];if(trailLine)trailLine.geometry.setDrawRange(0,0);logs=[];document.getElementById('bs').classList.remove('on');document.getElementById('mp').textContent='AWAITING START';document.getElementById('mp').style.color='var(--accent)';addLog('SYS','System reset. Ready.');}
+function toggleCam(){camMode=(camMode+1)%4;addLog('CAM',['OVERVIEW','SURGICAL CLOSE-UP','OVERHEAD','SIDE PROFILE'][camMode]);}
+function setSpeed(v){speed=parseFloat(v);document.getElementById('sv').textContent='×'+parseFloat(v).toFixed(1);}
+function eStop(){running=false;paused=true;addLog('E-STP','⚠ EMERGENCY STOP. All motion halted.');document.getElementById('mp').textContent='⚠ E-STOP';document.getElementById('mp').style.color='var(--danger)';}
+
+// ── BOOT ───────────────────────────────────────────────────────────────────
+init3();
+addLog('SYS','MediBot-7X v4 | Base beside table | Arm physically reaches patient.');
+addLog('SYS','Press START — arm travels from park position onto surgical site.');
+requestAnimationFrame(ts=>{lastT=ts;fpsL=ts;loop(ts);});
+</script>
+</body>
+</html>
