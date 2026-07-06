@@ -1,0 +1,6 @@
+# Dependencies
+
+This project is a purely client-side web application built with HTML, CSS, and Vanilla JavaScript. 
+It uses the Three.js library for 3D rendering, which is loaded dynamically via a CDN within the HTML file.
+
+There are no server-side Python, Node.js, or other package manager dependencies required to run this simulation.
